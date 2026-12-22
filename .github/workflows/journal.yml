@@ -1,0 +1,31 @@
+name: journal
+on:
+  # 실제로 쓸 때 아래 세 줄의 주석을 푸세요.
+  # schedule:
+  #   - cron: "47 23 * * *"
+  #     timezone: "Asia/Seoul"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+concurrency: journal
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ASSIGNERS: YOUR_GITHUB_ID   # [assign 이름]을 인정할 계정. 여러 개면 띄어쓰기로 구분
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/journal.py
+      - name: Commit
+        run: |
+          git add journal
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update journal"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase; done
+          exit 1
