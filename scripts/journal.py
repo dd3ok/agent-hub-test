@@ -25,8 +25,9 @@ def first_line(s):
     return line if len(line) <= 160 else line[:159] + "…"
 
 
-def build(issues, comments, events, assigners, now):
-    """날짜별 일지 본문을 돌려준다."""
+def build(issues, comments, events, assigners, now, accounts=None):
+    """날짜별 일지 본문을 돌려준다. accounts는 {에이전트 이름: GitHub 계정}이며, 있으면 상태 댓글의 작성자를 확인한다."""
+    accounts = accounts or {}
     tasks, feed = {}, []
     for i in issues:
         if "pull_request" in i:
@@ -66,7 +67,10 @@ def build(issues, comments, events, assigners, now):
                     t["bad"]["assign"] = (f"배정 권한이 없는 계정({user})의 배정", url)
                     text = f"(무시) {line}"
             elif m := STATUS.match(line):
-                if t["who"] == m[1]:
+                if accounts and accounts.get(m[1]) != user:
+                    t["bad"][f"author:{m[1]}"] = (f"[{m[1]}] 계정이 아닌 {user}의 상태 댓글", url)
+                    text = f"(무시) {line}"
+                elif t["who"] == m[1]:
                     t.update(st=m[2], note=m[3])
                     t["bad"].pop(m[1], None)
                     text = f"[{m[1]}] {m[2]}: {m[3]}"
@@ -98,7 +102,8 @@ def build(issues, comments, events, assigners, now):
 def main():
     repo, root = os.environ["GITHUB_REPOSITORY"], Path(__file__).resolve().parents[1]
     pages = build(fetch(f"repos/{repo}/issues?state=all&per_page=100"), fetch(f"repos/{repo}/issues/comments?per_page=100"),
-                  fetch(f"repos/{repo}/issues/events?per_page=100"), set(os.environ["ASSIGNERS"].split()), datetime.now(timezone.utc))
+                  fetch(f"repos/{repo}/issues/events?per_page=100"), set(os.environ["ASSIGNERS"].split()), datetime.now(timezone.utc),
+                  dict(x.split("=", 1) for x in os.environ.get("AGENT_ACCOUNTS", "").split()))
     changed = 0
     for day, text in pages.items():
         f = root / "journal" / f"{day:%Y}" / f"{day:%m}" / f"{day:%d}.md"
