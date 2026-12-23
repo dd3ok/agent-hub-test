@@ -17,6 +17,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ASSIGNERS: YOUR_GITHUB_ID   # [assign 이름]을 인정할 계정. 여러 개면 띄어쓰기로 구분
+      AGENT_ACCOUNTS: ""          # 예: "muse=muse-bot pickle=pickle-bot". 채우면 [이름] 상태 댓글은 그 계정이 쓴 것만 인정
     steps:
       - uses: actions/checkout@v7
       - run: python3 scripts/journal.py
